@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>EduWebinars Platform</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f5f5f5; }
+        header { background:#2c3e50; padding:15px; color:white; text-align:center; }
+        nav a { margin: 0 15px; color:white; text-decoration:none; font-weight:bold; }
+        .container { padding:20px; max-width:900px; margin:auto; background:white; }
+        .webinar { background:#eef; padding:10px; margin:10px 0; border-radius:5px; }
+        .btn { padding:8px 15px; background:#3498db; color:white; text-decoration:none; border-radius:4px; }
+        .btn:hover { background:#2980b9; }
+        input, textarea, select { width:100%; padding:8px; margin:5px 0; border:1px solid #ccc; border-radius:4px; }
+        h2 { color:#2c3e50; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>EduWebinars Online Learning Platform</h1>
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#webinars">Webinars</a>
+        <a href="#resources">Resources</a>
+        <a href="#admin">Admin</a>
+    </nav>
+</header>
+
+<div class="container" id="content">
+    <h2>Welcome to EduWebinars</h2>
+    <p>Register for online workshops, attend live sessions, and access post-event materials.</p>
+</div>
+
+<script>
+    // Basic SPA navigation
+    document.querySelectorAll('nav a').forEach(link => {
+        link.addEventListener('click', function(e){
+            e.preventDefault();
+            loadPage(this.getAttribute('href').substring(1));
+        });
+    });
+
+    function loadPage(page) {
+        let content = document.getElementById('content');
+
+        // ----- HOME -----
+        if(page === "home"){
+            content.innerHTML = `
+                <h2>Welcome to EduWebinars</h2>
+                <p>Your hub for online learning workshops and educational webinars.</p>`;
+        }
+
+        // ----- WEBINARS -----
+        if(page === "webinars"){
+            content.innerHTML = `
+                <h2>Upcoming Webinars</h2>
+
+                <div class="webinar">
+                    <h3>Intro to Web Development</h3>
+                    <p>Date: Jan 20, 2025</p>
+                    <a class="btn" onclick="registerWebinar()">Register</a>
+                </div>
+
+                <div class="webinar">
+                    <h3>AI for Beginners</h3>
+                    <p>Date: Feb 10, 2025</p>
+                    <a class="btn" onclick="registerWebinar()">Register</a>
+                </div>
+            `;
+        }
+
+        // ----- RESOURCES -----
+        if(page === "resources"){
+            content.innerHTML = `
+                <h2>Post-Event Resources</h2>
+                <ul>
+                    <li><a href="#">Web Development – Recording</a></li>
+                    <li><a href="#">AI for Beginners – PDF Slides</a></li>
+                </ul>
+            `;
+        }
+
+        // ----- ADMIN SECTION -----
+        if(page === "admin"){
+            content.innerHTML = `
+                <h2>Admin Dashboard</h2>
+
+                <h3>Schedule a Webinar</h3>
+                <form>
+                    <label>Title</label>
+                    <input type="text">
+                    <label>Date</label>
+                    <input type="date">
+                    <label>Description</label>
+                    <textarea></textarea>
+                    <button class="btn" type="submit">Add Webinar</button>
+                </form>
+
+                <h3>Upload Post-Event Resources</h3>
+                <form>
+                    <label>Webinar</label>
+                    <select>
+                        <option>Intro to Web Development</option>
+                        <option>AI for Beginners</option>
+                    </select>
+                    <label>Upload File</label>
+                    <input type="file">
+                    <button class="btn" type="submit">Upload Resource</button>
+                </form>
+            `;
+        }
+    }
+
+    function registerWebinar() {
+        alert("Registration successful!");
+    }
+</script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="style.css">
+    <title>Webinars</title>
+</head>
+<body>
+
+<div class="container">
+    <h1>Upcoming Webinars</h1>
+    <div id="webinars"></div>
+</div>
+
+<script>
+fetch("http://localhost:5000/users/webinars")
+    .then(res => res.json())
+    .then(data => {
+        let list = "";
+        data.forEach(w => {
+            list += `
+                <div class="webinar">
+                    <h3>${w.title}</h3>
+                    <p>${w.description}</p>
+                    <p><strong>Date:</strong> ${w.date}</p>
+                    <button onclick="register('${w._id}')">Register</button>
+                    <a href="webinar.html?id=${w._id}"><button>Attend</button></a>
+                </div>`;
+        });
+        document.getElementById("webinars").innerHTML = list;
+    });
+
+function register(webinarId) {
+    const email = prompt("Enter your email:");
+    fetch("http://localhost:5000/users/register", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ webinarId, email })
+    }).then(() => alert("Registered successfully!"));
+}
+</script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="style.css">
+    <title>Webinar</title>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="title"></h1>
+    <iframe id="live" width="100%" height="400" frameborder="0"></iframe>
+
+    <h2>Post-Event Resources</h2>
+    <div id="resources"></div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const id = params.get("id");
+
+// Load webinar
+fetch(`http://localhost:5000/users/webinars`)
+    .then(res => res.json())
+    .then(data => {
+        const w = data.find(x => x._id === id);
+        document.getElementById("title").innerText = w.title;
+        document.getElementById("live").src = w.liveLink;
+    });
+
+// Load resources
+fetch(`http://localhost:5000/admin/resources/${id}`)
+    .then(res => res.json())
+    .then(data => {
+        let list = "";
+        data.forEach(r => {
+            list += `<p><a href="${r.fileUrl}" target="_blank">${r.title}</a></p>`;
+        });
+        document.getElementById("resources").innerHTML = list;
+    });
+</script>
+
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="style.css">
+    <title>Admin Panel</title>
+</head>
+<body>
+
+<div class="container">
+    <h1>Admin Dashboard</h1>
+
+    <h2>Create Webinar</h2>
+    <input id="title" placeholder="Title">
+    <input id="date" type="date">
+    <textarea id="desc" placeholder="Description"></textarea>
+    <input id="link" placeholder="YouTube Live / Zoom link">
+    <button onclick="create()">Create Webinar</button>
+
+    <h2>Upload Resource</h2>
+    <input id="webinarId" placeholder="Webinar ID">
+    <input id="resTitle" placeholder="Resource Title">
+    <input id="url" placeholder="File URL">
+    <button onclick="upload()">Upload</button>
+</div>
+
+<script>
+function create() {
+    fetch("http://localhost:5000/admin/create-webinar", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+            title: title.value,
+            date: date.value,
+            description: desc.value,
+            liveLink: link.value
+        })
+    }).then(() => alert("Webinar created!"));
+}
+
+function upload() {
+    fetch("http://localhost:5000/admin/upload-resource", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+            webinarId: webinarId.value,
+            title: resTitle.value,
+            fileUrl: url.value
+        })
+    }).then(() => alert("Resource uploaded!"));
+}
+</script>
+
+</body>
+</html>
